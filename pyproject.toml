@@ -13,6 +13,7 @@ dependencies = [
     "numpy>=2.5.5",
     "pandas<3",
     "requests>=2.34.2",
+    "scikit-learn>=1.9.1",
     "uvicorn>=0.55.0",
 ]
 
