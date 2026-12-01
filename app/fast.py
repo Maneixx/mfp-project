@@ -19,7 +19,7 @@ def root():
 # Predict endpoint
 @app.get("/predict")
 def prediction():
+    pass
     # penguin_df = pd.DataFrame()
     # model = joblib.load('path')
-
     # return  {"prediction": prediction}
