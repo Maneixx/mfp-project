@@ -9,6 +9,10 @@ from mfp_project.scoring_metrics import evaluate_ndcg_at_k
 from mfp_project.model_baseline import build_eval_random_baseline, build_eval_frequent_baseline
 from mfp_project.utils import build_ing_x_ing_from_top_pairing, parse_pairings
 
+BASE_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DF_PATH = BASE_DIR / "data" / "flav.parquet"
+DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity.npz"
+
 mfp_ingredients_df = pd.read_csv(
     '../raw_data/dummy_merged.csv',
     converters={
@@ -19,7 +23,7 @@ mfp_ingredients_df = pd.read_csv(
 )
 
 #Build the ingredients x ingredients matrix from 'top_pairing' column im master dataframe
-build_ing_x_ing_from_top_pairing(
+y_true = build_ing_x_ing_from_top_pairing(
     mfp_ingredients_df: pd.DataFrame,
     id_col: str = "entity_id",
     pairings_col: str = "top_pairings",
