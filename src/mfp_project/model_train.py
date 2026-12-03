@@ -7,9 +7,16 @@ import pandas as pd
 
 from mfp_project.scoring_metrics import evaluate_ndcg_at_k
 from mfp_project.model_baseline import build_eval_random_baseline, build_eval_frequent_baseline
-from mfp_project.utils import build_ing_x_ing_from_top_pairing
+from mfp_project.utils import build_ing_x_ing_from_top_pairing, parse_pairings
 
-mfp_ingredients_df = pd.read_csv('raw_data/dummy_merged.csv')
+mfp_ingredients_df = pd.read_csv(
+    '../raw_data/dummy_merged.csv',
+    converters={
+        "top_pairings_dummy": parse_pairings,
+        "flavor_profile": parse_pairings,
+        "pubchem_id" : parse_pairings
+        }
+)
 
 #Build the ingredients x ingredients matrix from 'top_pairing' column im master dataframe
 build_ing_x_ing_from_top_pairing(
@@ -30,3 +37,8 @@ def model_train(
     max_df, #max_df in molecule Tf-idf
     alpha,#Smol and Sdesc addition factor
 ) -> float:
+
+    """
+    This function train the models with differents parameters
+    and output a model score
+    """
