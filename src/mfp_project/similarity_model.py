@@ -5,7 +5,7 @@ from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-DEFAULT_DF_PATH = DATA_DIR / "df_mol_descr.parquet"
+DEFAULT_DF_PATH = DATA_DIR / "flav.parquet"
 DEFAULT_DESC_CACHE = DATA_DIR / "desc_similarity.npz"
 
 

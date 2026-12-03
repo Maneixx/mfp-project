@@ -5,8 +5,9 @@ from sentence_transformers import SentenceTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.preprocessing import normalize
 
-DEFAULT_DF_PATH = Path(__file__).resolve().parent.parent / "data" / "df_mol_descr.parquet"
-DEFAULT_DESC_CACHE = Path(__file__).resolve().parent.parent / "data" / "desc_similarity.npz"
+BASE_DIR = Path(__file__).resolve().parents[2]
+DEFAULT_DF_PATH = BASE_DIR / "data" / "flav.parquet"
+DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity.npz"
 
 
 def compute_and_save_desc(
