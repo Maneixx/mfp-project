@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from sklearn.metrics import ndcg_score
 
 def ndcg_at_k(predicted_list: list[str], recipes_list: list[str], k: int = 10) -> float:
@@ -22,3 +23,59 @@ def ndcg_at_k(predicted_list: list[str], recipes_list: list[str], k: int = 10) -
     y_score = np.array([[pred_scores.get(item, 0.0) for item in vocab]])
 
     return float(ndcg_score(y_true, y_score, k=k))
+
+def evaluate_ndcg_at_k(
+    s_pred: pd.DataFrame,
+    y_true: pd.DataFrame,
+    k: int = 10,
+    eval_indices: pd.Index | list | np.ndarray | None = None,
+) -> float:
+    """
+    Compute mean NDCG@k across ingredient rows between prediction dataframe and answer-key DataFrames.
+    Both df must be ingredients x ingredients dataframe with pairing scores as intersection
+    Evaluation indices are the indices used for evaluation, from train_test_split
+    """
+    #Shape must be the same between two dataframe
+    if s_pred.shape != y_true.shape:
+        raise ValueError(f"Shape mismatch: s_pred {s_pred.shape} vs y_true {y_true.shape}")
+
+    # Ensure row/column labels match (auto-aligns if labels exist in a different order)
+    if not s_pred.index.equals(y_true.index) or not s_pred.columns.equals(y_true.columns):
+        if set(s_pred.index) == set(y_true.index) and set(s_pred.columns) == set(y_true.columns):
+            s_pred = s_pred.loc[y_true.index, y_true.columns]
+        else:
+            raise ValueError("s_pred and y_true must share the exact same index and column labels.")
+
+    y_true_arr = y_true.to_numpy(dtype=np.float32)
+    s_pred_arr = s_pred.to_numpy(dtype=np.float32)
+    n = y_true_arr.shape[0]
+
+    if eval_indices is None:
+        row_positions = np.arange(n)
+    else:
+        eval_list = list(eval_indices)
+        # Accept either index labels (e.g., ingredient names / entity_ids) or integer positions
+        if not isinstance(y_true.index, pd.RangeIndex) and all(idx in y_true.index for idx in eval_list):
+            row_positions = y_true.index.get_indexer(eval_list)
+        else:
+            row_positions = np.asarray(eval_list, dtype=int)
+
+    row_scores = []
+    for i in row_positions:
+        # Exclude self-pairing (diagonal element j == i)
+        candidates = np.arange(n) != i
+        y_true_row = y_true_arr[i, candidates]
+
+        # Skip ingredients with no positive ground-truth pairings
+        if y_true_row.sum() <= 0:
+            continue
+
+        y_pred_row = s_pred_arr[i, candidates]
+        score = ndcg_score(
+            y_true_row.reshape(1, -1),
+            y_pred_row.reshape(1, -1),
+            k=k,
+        )
+        row_scores.append(score)
+
+    return float(np.mean(row_scores)) if row_scores else 0.0
