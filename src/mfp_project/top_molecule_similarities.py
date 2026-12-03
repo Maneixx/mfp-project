@@ -1,5 +1,5 @@
 """
-This py loads a database and returns a df : for each ingredient it provides the list of n ingredients with the highest molecular similarities
+This py loads a parquet database and returns a df : for each ingredient it provides the list of n ingredients with the highest molecular similarities
 """
 
 from pathlib import Path
