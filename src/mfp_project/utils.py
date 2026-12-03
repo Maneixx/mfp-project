@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import ast
 
 
 def build_ing_x_ing_from_top_pairing(
@@ -30,3 +31,21 @@ def build_ing_x_ing_from_top_pairing(
                 y_true[i, j] = max(0.0, float(shrunk_npmi))
 
     return pd.DataFrame(y_true)
+
+
+def parse_pairings(val: str) -> list[tuple[int, float]]:
+    """
+    This function can be used at read_csv import to get clean impmort of lists
+    For examples:
+    mfp_ingredients_df = pd.read_csv(
+    '../raw_data/dummy_merged.csv',
+    converters={
+        "top_pairings": parse_pairings,
+        "flavor_profile": parse_pairings,
+        "pubchem_id" : parse_pairings
+        }
+)
+    """
+    if not val or not val.strip():
+        return []
+    return ast.literal_eval(val)
