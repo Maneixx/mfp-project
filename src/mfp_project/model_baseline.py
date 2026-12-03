@@ -35,11 +35,9 @@ def build_eval_random_baseline(
     return S_baseline_random
 
 
-
-
 def build_eval_frequent_baseline(
     y_true_answer_key: pd.DataFrame,
-    df_ingredients_merged: pd.DataFrame,
+    mfp_ingredients_df: pd.DataFrame,
     evaluate: bool = False,
     k: int = 10,
 ) -> pd.DataFrame:
@@ -49,14 +47,14 @@ def build_eval_frequent_baseline(
     Returns the baseline matrix.
     """
     # 1. Extract recipe_count aligned to y_true_answer_key's columns
-    if y_true_answer_key.columns.equals(pd.RangeIndex(len(df_ingredients_merged))):
+    if y_true_answer_key.columns.equals(pd.RangeIndex(len(mfp_ingredients_df))):
         # y_true_answer_key uses 0-based row positions (0..N-1)
-        counts = df_ingredients_merged["recipe_count"].to_numpy(dtype=np.float32)
+        counts = mfp_ingredients_df["recipe_count"].to_numpy(dtype=np.float32)
     else:
         # y_true_answer_key is labeled by entity_id or ingredient_name
         id_col = "entity_id" if y_true_answer_key.columns.dtype.kind in "iu" else "ingredient_name"
         counts = (
-            df_ingredients_merged.set_index(id_col)
+            mfp_ingredients_df.set_index(id_col)
             .loc[y_true_answer_key.columns, "recipe_count"]
             .to_numpy(dtype=np.float32)
         )

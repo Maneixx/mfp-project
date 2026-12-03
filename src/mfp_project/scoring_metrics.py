@@ -24,6 +24,11 @@ def ndcg_at_k(predicted_list: list[str], recipes_list: list[str], k: int = 10) -
 
     return float(ndcg_score(y_true, y_score, k=k))
 
+
+#To use a train test split as indices in this function, this code can be used:
+# train_idx, test_idx = train_test_split(y_true.index, test_size=0.2, random_state=42)
+
+
 def evaluate_ndcg_at_k(
     s_pred: pd.DataFrame,
     y_true: pd.DataFrame,
@@ -31,9 +36,9 @@ def evaluate_ndcg_at_k(
     eval_indices: pd.Index | list | np.ndarray | None = None,
 ) -> float:
     """
-    Compute mean NDCG@k across ingredient rows between prediction dataframe and answer-key DataFrames.
+    Compute mean NDCG@k across ingredient rows between prediction dataframe and pairing score df from recipes (y_true).
     Both df must be ingredients x ingredients dataframe with pairing scores as intersection
-    Evaluation indices are the indices used for evaluation, from train_test_split
+    Evaluation indices are the indices used for evaluation, from train_test_split function. (example above)
     """
     #Shape must be the same between two dataframe
     if s_pred.shape != y_true.shape:
