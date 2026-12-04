@@ -1,4 +1,5 @@
 from pathlib import Path
+import ast
 import numpy as np
 import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -19,13 +20,35 @@ def load_data(
     return df_clean, cache["S_desc"], cache["has_desc"]
 
 
+# def sim_matrix_mol(
+#     df_clean: pd.DataFrame,
+#     max_df: float | int = 1.0,
+# ) -> tuple[np.ndarray, np.ndarray]:
+#     """Recalcule uniquement la similarité moléculaire (dépend de max_df)."""
+#     molecule_lists = [
+#         list(mols) if mols is not None else []
+#         for mols in df_clean["pubchem_id"]
+#     ]
+#     has_mol = np.array([len(m) > 0 for m in molecule_lists], dtype=bool)
+
+#     tfidf = TfidfVectorizer(
+#         analyzer=lambda x: x,
+#         max_df=max_df,
+#         sublinear_tf=True,
+#         norm="l2",
+#     )
+#     M = tfidf.fit_transform(molecule_lists)
+#     S_mol = cosine_similarity(M).astype(np.float32)
+
+#     return S_mol, has_mol
+
 def sim_matrix_mol(
     df_clean: pd.DataFrame,
     max_df: float | int = 1.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Recalcule uniquement la similarité moléculaire (dépend de max_df)."""
     molecule_lists = [
-        list(mols) if mols is not None else []
+        ast.literal_eval(mols) if isinstance(mols, str) else (list(mols) if mols is not None else [])
         for mols in df_clean["pubchem_id"]
     ]
     has_mol = np.array([len(m) > 0 for m in molecule_lists], dtype=bool)
