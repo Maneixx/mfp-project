@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from similarity_model import (
+from mfp_project.similarity_model import (
     DEFAULT_DF_PATH,
     DEFAULT_DESC_CACHE,
     load_data,
