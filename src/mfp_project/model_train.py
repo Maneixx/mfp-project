@@ -91,29 +91,29 @@ def model_train(
     df_path = Path(df_path)
     desc_cache_path = Path(desc_cache_path)
 
-    # 1. Load df_clean and S_desc (reusing default cache when top_k_terms == DEFAULT_TOP_K_TERMS)
-    if top_k_terms == DEFAULT_TOP_K_TERMS and use_cache and desc_cache_path.exists():
-        df_clean, S_desc, has_desc = load_data(
-            df_path=df_path,
-            desc_cache_path=desc_cache_path,
-        )
-    else:
-        df_clean = pd.read_parquet(df_path)
-        target_cache = (
-            desc_cache_path
-            if top_k_terms == DEFAULT_TOP_K_TERMS
-            else desc_cache_path.parent / f"desc_sim_top{top_k_terms}.npz"
-        )
-        if use_cache and target_cache.exists():
-            cached = np.load(target_cache)
+    # 1. Load df_clean and S_desc (recomputing if cache is missing or has wrong shape)
+    df_clean = pd.read_parquet(df_path)
+    expected_shape = (len(df_clean), len(df_clean))
+
+    target_cache = (
+        desc_cache_path
+        if top_k_terms == DEFAULT_TOP_K_TERMS
+        else desc_cache_path.parent / f"desc_sim_top{top_k_terms}.npz"
+    )
+
+    S_desc, has_desc = None, None
+    if use_cache and target_cache.exists():
+        cached = np.load(target_cache)
+        if cached["S_desc"].shape == expected_shape:
             S_desc, has_desc = cached["S_desc"], cached["has_desc"]
-        else:
-            S_desc, has_desc = compute_and_save_desc(
-                df_path=df_path,
-                out_path=target_cache,
-                model_name="Qwen/Qwen3-Embedding-0.6B",
-                top_k_terms=top_k_terms,
-            )
+
+    if S_desc is None:
+        S_desc, has_desc = compute_and_save_desc(
+            df_path=df_path,
+            out_path=target_cache,
+            model_name="Qwen/Qwen3-Embedding-0.6B",
+            top_k_terms=top_k_terms,
+        )
 
     # 2. Compute molecular similarity on the exact same df_clean
     S_mol, has_mol = sim_matrix_mol(df_clean, max_df=max_df)
