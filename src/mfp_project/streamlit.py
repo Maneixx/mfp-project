@@ -1,3 +1,6 @@
+import numpy as np
+import pandas as pd
+
 def get_category(mfp_ingredients_df: pd.DataFrame):
     categories_list = sorted(mfp_ingredients_df["category"].unique())
     return categories_list
