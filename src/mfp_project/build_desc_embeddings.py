@@ -15,7 +15,7 @@ def compute_and_save_desc(
     out_path: Path = DEFAULT_DESC_CACHE,
     model_name: str = "Qwen/Qwen3-Embedding-0.6B",
     top_k_terms: int = 12,
-) -> None:
+) -> tuple[np.ndarray, np.ndarray]:
     df_clean = pd.read_parquet(df_path)
     profiles = [
         list(desc) if desc is not None else []
@@ -50,6 +50,7 @@ def compute_and_save_desc(
     S_desc = D @ D.T
     np.savez_compressed(out_path, S_desc=S_desc, has_desc=has_desc)
 
+    return S_desc, has_desc
 
 if __name__ == "__main__":
     compute_and_save_desc()
