@@ -8,7 +8,7 @@ import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 # DEFAULT_DF_PATH = BASE_DIR / "raw_data" / "mfp_ingredients.csv"
-DEFAULT_DF_PATH = BASE_DIR / "raw_data" / "dummy_merged.csv"
+DEFAULT_DF_PATH = BASE_DIR / "clean_data" / "mfp_ingredients.csv"
 DEFAULT_OUTPUT_PATH = BASE_DIR / "data" / "flav.parquet"
 
 
