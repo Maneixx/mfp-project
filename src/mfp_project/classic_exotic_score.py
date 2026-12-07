@@ -38,14 +38,14 @@ def build_ing_x_ing_from_top_pairing(
 
 #This function uses y_true, ingredients name and dictionnary
 # to get classic (->0 or exotic ->1) score
-
+#v2 : return -1 (not found) is score is 0.0
 def find_npmi_pair(
     ingredient1: str,
     ingredient2: str,
     y_true: pd.DataFrame,
     dict_ing_name_to_id: dict[str, int],
 ) -> float:
-    """Return the NPMI score between two ingredients, or -1.0 if missing/invalid."""
+    """Return the NPMI score between two ingredients, or -1.0 if unpaired/missing."""
     ing_id1 = dict_ing_name_to_id.get(ingredient1)
     ing_id2 = dict_ing_name_to_id.get(ingredient2)
 
@@ -58,9 +58,9 @@ def find_npmi_pair(
     if not (0 <= ing_id1 < n_rows and 0 <= ing_id2 < n_cols):
         return -1.0
 
-    # 3. Extract score by positional index and guard against NaN
+    # 3. Extract score and map NaN or 0.0 (unpaired entries in a zero-initialized matrix) to -1.0
     npmi_score = y_true.iloc[ing_id1, ing_id2]
-    if pd.isna(npmi_score):
+    if pd.isna(npmi_score) or npmi_score == 0.0:
         return -1.0
 
     return float(npmi_score)
