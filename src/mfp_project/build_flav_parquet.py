@@ -32,7 +32,7 @@ def _parse_flavor_profile(val) -> list[str]:
 
 def load_csv(csv_path: Path = DEFAULT_DF_PATH) -> pd.DataFrame:
     df = pd.read_csv(csv_path)
-    df = df[["entity_id", "pubchem_id", "flavor_profile","ingredient_name","category"]].copy()
+    df = df[["entity_id", "pubchem_id", "flavor_profile","ingredient_name","category","top_pairings"]].copy()
     df["flavor_profile"] = df["flavor_profile"].apply(_parse_flavor_profile)
     return df
 
