@@ -73,19 +73,11 @@ def load_y_true(
     )
     df_full["top_pairings"] = _ensure_list_col(df_full["top_pairings"])
 
-    # Use entity_id solely to resolve top_pairings references into an N x N matrix
-    y_by_id = build_ing_x_ing_from_top_pairing(
+    return build_ing_x_ing_from_top_pairing(
         df_full,
-        "entity_id",
-        "top_pairings",
+        id_col="entity_id",
+        pairings_col="top_pairings",
     )
-
-    # Align rows & columns to exact flav_full.parquet row order, then index by 0..N-1
-    ordered_ids = df_full["entity_id"].tolist()
-    y_true = y_by_id.reindex(index=ordered_ids, columns=ordered_ids, fill_value=0)
-    y_true.index = df_full.index
-    y_true.columns = df_full.index
-    return y_true
 
 
 def model_train(
