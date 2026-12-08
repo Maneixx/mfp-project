@@ -1,6 +1,6 @@
 """
-This py contains a model_train function that run the whole model at once.
-It also contain a hyperparameter sweep function that can be run to optimize the model.
+This py contains a model_train function that runs the whole model at once.
+It also contains a hyperparameter sweep function that can be run to optimize the model.
 """
 import json
 from itertools import product
@@ -23,13 +23,13 @@ DEFAULT_ALPHA = 0.5          # S_mol and S_desc weighting factor
 DEFAULT_RESCALE_DESC = True  # map S_desc from [-1, 1] to [0, 1] before combining
 
 SWEEP_TOP_K_TERMS = (8, 12, 16)
-SWEEP_MAX_DF = (0.3, 0.5, 0.7, 0.85, 1.0)
+SWEEP_MAX_DF = (0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0)
 SWEEP_ALPHA = tuple(float(round(a, 2)) for a in np.linspace(0.0, 1.0, 21))
 
 
 def get_project_root() -> Path:
     """Resolve the repository root in both scripts and Jupyter notebooks."""
-    start = Path(__file__).resolve() if "__file__" in globals() else Path.cwd().resolve()
+    start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
     for parent in [start, *start.parents]:
         if (parent / "pyproject.toml").exists() or (parent / "data").exists():
             return parent
@@ -37,38 +37,55 @@ def get_project_root() -> Path:
 
 
 BASE_DIR = get_project_root()
-DEFAULT_DF_PATH = BASE_DIR / "data" / "flav.parquet"
+DEFAULT_DF_PATH = BASE_DIR / "data" / "flav_full.parquet"
 DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity.npz"
-DEFAULT_INGREDIENTS_CSV = BASE_DIR / "clean_data" / "mfp_ingredients.csv"
+
+
+def _ensure_list_col(series: pd.Series) -> pd.Series:
+    """Ensure list-like columns from Parquet are Python lists (handles stringified lists too)."""
+    return series.apply(
+        lambda x: parse_pairings(x)
+        if isinstance(x, str)
+        else ([] if x is None or (isinstance(x, float) and np.isnan(x)) else list(x))
+    )
 
 
 def load_data(
     df_path: Path | str = DEFAULT_DF_PATH,
     desc_cache_path: Path | str = DEFAULT_DESC_CACHE,
 ) -> tuple[pd.DataFrame, np.ndarray, np.ndarray]:
-    """Charge le DataFrame et la matrice S_desc pré-calculée."""
-    df_clean = pd.read_parquet(df_path)
+    """Load flav_full.parquet (with 0..N-1 row index) and the precomputed S_desc cache."""
+    df_clean = pd.read_parquet(df_path).reset_index(drop=True)
     cache = np.load(desc_cache_path)
     return df_clean, cache["S_desc"], cache["has_desc"]
 
 
 def load_y_true(
-    ingredients_csv_path: Path | str = DEFAULT_INGREDIENTS_CSV,
+    df_path: Path | str = DEFAULT_DF_PATH,
 ) -> pd.DataFrame:
-    """Load mfp_ingredients.csv and build the ingredient × ingredient ground-truth matrix."""
-    mfp_ingredients_df = pd.read_csv(
-        ingredients_csv_path,
-        converters={
-            "top_pairings": parse_pairings,
-            "flavor_profile": parse_pairings,
-            "pubchem_id": parse_pairings,
-        },
+    """Load flav_full.parquet and build a row-indexed (0..N-1) ground-truth matrix."""
+    df_full = (
+        pd.read_parquet(df_path, columns=["entity_id", "top_pairings"])
+        .reset_index(drop=True)
     )
-    return build_ing_x_ing_from_top_pairing(
-        mfp_ingredients_df,
+    assert df_full["entity_id"].is_unique, (
+        "Duplicate entity_id values found in flav_full.parquet."
+    )
+    df_full["top_pairings"] = _ensure_list_col(df_full["top_pairings"])
+
+    # Use entity_id solely to resolve top_pairings references into an N x N matrix
+    y_by_id = build_ing_x_ing_from_top_pairing(
+        df_full,
         "entity_id",
         "top_pairings",
     )
+
+    # Align rows & columns to exact flav_full.parquet row order, then index by 0..N-1
+    ordered_ids = df_full["entity_id"].tolist()
+    y_true = y_by_id.reindex(index=ordered_ids, columns=ordered_ids, fill_value=0)
+    y_true.index = df_full.index
+    y_true.columns = df_full.index
+    return y_true
 
 
 def model_train(
@@ -91,8 +108,8 @@ def model_train(
     df_path = Path(df_path)
     desc_cache_path = Path(desc_cache_path)
 
-    # 1. Load df_clean and S_desc (recomputing if cache is missing or has wrong shape)
-    df_clean = pd.read_parquet(df_path)
+    # 1. Load df_clean with clean 0..N-1 row index and S_desc
+    df_clean = pd.read_parquet(df_path).reset_index(drop=True)
     expected_shape = (len(df_clean), len(df_clean))
 
     target_cache = (
@@ -116,7 +133,7 @@ def model_train(
         )
 
     # 2. Compute molecular similarity on the exact same df_clean
-    S_mol, has_mol = sim_matrix_mol(df_clean, max_df=max_df)
+    S_mol, has_mol, *_ = sim_matrix_mol(df_clean, max_df=max_df)
 
     # 3. Combine S_mol and S_desc into S_hybrid
     S_hybrid_arr = combine_similarities(
@@ -128,7 +145,14 @@ def model_train(
         rescale_desc=rescale_desc,
     )
 
-    # 4. Wrap into a DataFrame matching y_true labels and evaluate NDCG@k
+    # 4. Wrap into a DataFrame matching 0..N-1 row indices and evaluate NDCG@k
+    assert S_hybrid_arr.shape == y_true.shape, (
+        f"Shape mismatch: S_hybrid {S_hybrid_arr.shape} vs y_true {y_true.shape}."
+    )
+    assert list(df_clean.index) == list(y_true.index), (
+        "Row index mismatch between flav_full.parquet and y_true."
+    )
+
     S_hybrid = pd.DataFrame(S_hybrid_arr, index=y_true.index, columns=y_true.columns)
     hybrid_score = evaluate_ndcg_at_k(
         s_pred=S_hybrid,
@@ -196,10 +220,10 @@ if __name__ == "__main__":
     out_dir = Path(DEFAULT_DF_PATH).parent
     metric_col = f"ndcg@{DEFAULT_K}"
 
-    # 1. Load mfp_ingredients.csv and build ground-truth y_true matrix
-    y_true = load_y_true(DEFAULT_INGREDIENTS_CSV)
+    # 1. Load flav_full.parquet and build row-indexed (0..N-1) ground-truth y_true matrix
+    y_true = load_y_true(DEFAULT_DF_PATH)
 
-    # 2. Split query ingredients into train (80%) and held-out test (20%)
+    # 2. Split query row indices into train (80%) and held-out test (20%)
     train_idx, test_idx = train_test_split(
         y_true.index, test_size=0.2, random_state=42, shuffle=True
     )
@@ -209,7 +233,7 @@ if __name__ == "__main__":
         y_true=y_true,
         eval_indices=train_idx,
     )
-    results_df.to_csv(out_dir / "sweep_results.csv", index=False)
+    results_df.to_csv(out_dir / "sweep_results2.csv", index=False)
 
     print("Top 10 combinations on train:")
     print(results_df.head(10).to_string(index=False))
@@ -243,4 +267,4 @@ if __name__ == "__main__":
         f"train_{metric_col}": float(best[metric_col]),
         f"test_{metric_col}": test_score,
     }
-    (out_dir / "best_params.json").write_text(json.dumps(best_config, indent=2))
+    (out_dir / "best_params2.json").write_text(json.dumps(best_config, indent=2))
