@@ -6,10 +6,10 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_DF_PATH = BASE_DIR / "data" / "flav_whole_db.parquet"
-DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity_whole.npz"
+DEFAULT_DF_PATH = BASE_DIR / "data" / "flav_whole_fr.parquet"
+DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity_whole_fr.npz"
 DEFAULT_MOL_TFIDF_PATH = BASE_DIR / "data" / "tfidf_mol_whole.parquet"
-DEFAULT_DESC_TFIDF_PATH = BASE_DIR / "data" / "tfidf_desc_whole.parquet"
+DEFAULT_DESC_TFIDF_PATH = BASE_DIR / "data" / "tfidf_desc_whole_fr.parquet"
 
 
 def _parse_tokens(val) -> list:
@@ -63,12 +63,12 @@ def compute_and_save_tfidf(
     mol_out_path.parent.mkdir(parents=True, exist_ok=True)
     desc_out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    tfidf_mol_df.to_parquet(mol_out_path)
+    # tfidf_mol_df.to_parquet(mol_out_path)
     tfidf_desc_df.to_parquet(desc_out_path)
 
     return tfidf_mol_df, tfidf_desc_df
 
 if __name__ == "__main__":
     tfidf_mol_df, tfidf_desc_df = compute_and_save_tfidf(max_df=0.3)
-    print(f"Saved {DEFAULT_MOL_TFIDF_PATH} with shape {tfidf_mol_df.shape} (max_df=0.3)")
+    # print(f"Saved {DEFAULT_MOL_TFIDF_PATH} with shape {tfidf_mol_df.shape} (max_df=0.3)")
     print(f"Saved {DEFAULT_DESC_TFIDF_PATH} with shape {tfidf_desc_df.shape}")

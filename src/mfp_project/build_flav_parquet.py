@@ -7,9 +7,8 @@ from pathlib import Path
 import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-# DEFAULT_DF_PATH = BASE_DIR / "raw_data" / "mfp_ingredients.csv"
 DEFAULT_DF_PATH = BASE_DIR / "clean_data" / "mfp_ingredients.csv"
-DEFAULT_OUTPUT_PATH = BASE_DIR / "data" / "flav.parquet"
+DEFAULT_OUTPUT_PATH = BASE_DIR / "data" / "flav_whole_fr.parquet"
 
 
 def _parse_flavor_profile(val) -> list[str]:
