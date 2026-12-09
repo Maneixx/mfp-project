@@ -8,12 +8,12 @@ from mfp_project.similarity_model import load_data
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DATA_DIR = BASE_DIR / "data"
-DEFAULT_DF_PATH = DATA_DIR / "flav.parquet"
-DEFAULT_DESC_CACHE = DATA_DIR / "desc_similarity.npz"
+DEFAULT_DF_PATH = DATA_DIR / "flav_whole_db.parquet"
+DEFAULT_DESC_CACHE = DATA_DIR / "desc_similarity_whole.npz"
 RAW_JSON_PATH = BASE_DIR / "raw_data" / "flavourDB2.json"
 
 MOL_ID_TO_NAME_PATH = DATA_DIR / "mol_id_to_name.json"
-ING_NAME_TO_ID_PATH = DATA_DIR / "ing_name_to_id.json"
+ING_NAME_TO_ID_PATH = DATA_DIR / "ing_name_to_id_full.json"
 
 
 def buid_dict_name_to_ing_index(

@@ -6,10 +6,10 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 BASE_DIR = Path(__file__).resolve().parents[2]
-DEFAULT_DF_PATH = BASE_DIR / "data" / "flav.parquet"
-DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity.npz"
-DEFAULT_MOL_TFIDF_PATH = BASE_DIR / "data" / "tfidf_mol.parquet"
-DEFAULT_DESC_TFIDF_PATH = BASE_DIR / "data" / "tfidf_desc.parquet"
+DEFAULT_DF_PATH = BASE_DIR / "data" / "flav_whole_db.parquet"
+DEFAULT_DESC_CACHE = BASE_DIR / "data" / "desc_similarity_whole.npz"
+DEFAULT_MOL_TFIDF_PATH = BASE_DIR / "data" / "tfidf_mol_whole.parquet"
+DEFAULT_DESC_TFIDF_PATH = BASE_DIR / "data" / "tfidf_desc_whole.parquet"
 
 
 def _parse_tokens(val) -> list:
